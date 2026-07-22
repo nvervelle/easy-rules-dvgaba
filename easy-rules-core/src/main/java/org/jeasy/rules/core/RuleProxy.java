@@ -29,6 +29,7 @@ import java.lang.annotation.Annotation;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.lang.reflect.Parameter;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -175,14 +176,19 @@ public class RuleProxy implements InvocationHandler {
 
   private List<Object> getActualParameters(Method method, Facts facts) {
     List<Object> actualParameters = new ArrayList<>();
-    Annotation[][] parameterAnnotations = method.getParameterAnnotations();
-    for (Annotation[] annotations : parameterAnnotations) {
+    for (Parameter parameter : method.getParameters()) {
+      Annotation[] annotations = parameter.getAnnotations();
       String factName = null;
       boolean annotatedAsNullable = false;
       for (Annotation annotation : annotations) {
         if (annotation.annotationType().equals(Fact.class)) {
           factName = ((Fact) annotation).value();
         } else if (RulesEngineParameters.hasOptionalParameterAnnotation(annotation.annotationType())) {
+          annotatedAsNullable = true;
+        }
+      }
+      for (Annotation annotation : parameter.getAnnotatedType().getAnnotations()) {
+        if (RulesEngineParameters.hasOptionalParameterAnnotation(annotation.annotationType())) {
           annotatedAsNullable = true;
         }
       }
